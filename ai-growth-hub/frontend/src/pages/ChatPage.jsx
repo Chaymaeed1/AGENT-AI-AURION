@@ -43,10 +43,10 @@ function formatMessage(text) {
 
 // ── Suggestions for empty chat ───────────────────────────
 const SUGGESTIONS = [
+  '💼 Review my career goals',
+  '📚 Create a study plan for React',
+  '🎯 How to improve my skills?',
   '📅 Help me plan my week',
-  '🚀 How can I reach my goals faster?',
-  '📚 What should I learn next?',
-  '💼 Give me career advice',
 ];
 
 export default function ChatPage() {
@@ -58,6 +58,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [activeExpert, setActiveExpert] = useState('GENERAL');
   const [loadingConvos, setLoadingConvos] = useState(true);
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
@@ -155,6 +156,10 @@ export default function ChatPage() {
       const res = await chatAPI.sendMessage(convoId, msg);
       const aiMsg = { id: res.data.aiMessageId, role: 'assistant', content: res.data.reply };
       setMessages((prev) => [...prev, aiMsg]);
+      
+      if (res.data.intent) {
+        setActiveExpert(res.data.intent);
+      }
 
       // Update conversation title if first message
       if (messages.length === 0) {
@@ -252,6 +257,13 @@ export default function ChatPage() {
           <div className="status-dot" />
           <div className="chat-header-title">
             {activeConvo?.title || 'Aurion — Your AI Growth Assistant'}
+          </div>
+          
+          {/* Expert Badge */}
+          <div className={`expert-badge ${activeExpert.toLowerCase()}`}>
+            {activeExpert === 'CAREER' && '💼 Career Expert'}
+            {activeExpert === 'LEARNING' && '📚 Learning Expert'}
+            {activeExpert === 'GENERAL' && '🧠 Aurion General'}
           </div>
         </div>
 

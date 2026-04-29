@@ -1,5 +1,8 @@
 const OpenAI = require('openai');
 const { buildSystemPrompt } = require('./prompt.service');
+const { classifyIntent } = require('./router.service');
+const { buildCareerPrompt } = require('./career.service');
+const { buildLearningPrompt } = require('./learning.service');
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -8,19 +11,25 @@ const openai = new OpenAI({
 /**
  * AI Service
  * Single entry point for all OpenAI API calls.
- * In Phase 2, this will be extended with a router that picks the right module.
  */
 
 /**
  * Send a message to the AI and get a response.
- *
- * @param {Object} userProfile - User's profile (name, goals, skills, preferences)
- * @param {Array}  history     - Previous messages [{ role, content }]
- * @param {string} newMessage  - The user's latest message
- * @returns {string} AI response text
  */
 const chat = async (userProfile, history, newMessage) => {
-  const systemPrompt = buildSystemPrompt(userProfile);
+  // 1. Route the intent
+  const intent = await classifyIntent(newMessage);
+  console.log(`[AI ROUTER] Detected Intent: ${intent}`);
+
+  // 2. Select system prompt
+  let systemPrompt;
+  if (intent === 'CAREER') {
+    systemPrompt = buildCareerPrompt(userProfile);
+  } else if (intent === 'LEARNING') {
+    systemPrompt = buildLearningPrompt(userProfile);
+  } else {
+    systemPrompt = buildSystemPrompt(userProfile);
+  }
 
   const messages = [
     { role: 'system', content: systemPrompt },
@@ -32,11 +41,14 @@ const chat = async (userProfile, history, newMessage) => {
     const completion = await openai.chat.completions.create({
       model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
       messages,
-      temperature: 0.7,       // Balanced creativity vs consistency
-      max_tokens: 1000,       // Cap cost per response
+      temperature: 0.7,
+      max_tokens: 1000,
     });
 
-    return completion.choices[0].message.content;
+    return {
+      reply: completion.choices[0].message.content,
+      intent
+    };
   } catch (err) {
     // Surface OpenAI errors with a clear message
     if (err.status === 401) {

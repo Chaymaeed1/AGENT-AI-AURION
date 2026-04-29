@@ -33,7 +33,7 @@ const sendMessage = async (req, res, next) => {
     ]);
 
     // Call the AI
-    const aiReply = await chat(userProfile, history, message.trim());
+    const { reply, intent } = await chat(userProfile, history, message.trim());
 
     // Save both the user message and AI reply to DB
     const [userMsg, aiMsg] = await Promise.all([
@@ -41,7 +41,7 @@ const sendMessage = async (req, res, next) => {
         data: { conversationId, role: 'user', content: message.trim() },
       }),
       prisma.message.create({
-        data: { conversationId, role: 'assistant', content: aiReply },
+        data: { conversationId, role: 'assistant', content: reply },
       }),
     ]);
 
@@ -56,7 +56,8 @@ const sendMessage = async (req, res, next) => {
     }
 
     res.json({
-      reply: aiReply,
+      reply,
+      intent,
       conversationId,
       userMessageId: userMsg.id,
       aiMessageId: aiMsg.id,
